@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.env
+
+# Large or generated research artefacts
+WELFake_Dataset.csv
+cleaned_data.csv
+*.npy
+baseline_model/
+hybrid_model/
+model.safetensors
+*.pt

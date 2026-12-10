@@ -2,10 +2,10 @@
 
 print("Step 1: Data Exploration & Cleaning started...\n")
 
+import sys
+
 import pandas as pd
-import numpy as np
 import matplotlib.pyplot as plt
-import seaborn as sns
 
 # -----------------------------
 # 1. LOAD DATA
@@ -15,7 +15,7 @@ try:
     print("Dataset loaded successfully!\n")
 except Exception as e:
     print("Error loading file:", e)
-    exit()
+    sys.exit(1)
 
 # -----------------------------
 # AUTO-DETECT COLUMNS
