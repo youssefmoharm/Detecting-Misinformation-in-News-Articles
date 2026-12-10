@@ -3,6 +3,38 @@
 > AIE241 Natural Language Processing — Final Project  
 > Alamein International University, Faculty of Computer Science & Engineering
 
+[![CI](https://github.com/youssefmoharm/Detecting-Misinformation-in-News-Articles/actions/workflows/ci.yml/badge.svg)](https://github.com/youssefmoharm/Detecting-Misinformation-in-News-Articles/actions/workflows/ci.yml)
+
+---
+
+## Try the demo
+
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+![Demo screenshot](docs/screenshot.png)
+
+The demo app (`app.py`) runs the **style-only** half of the system. Paste an article and it shows the eight linguistic signals, a fake-style probability and which signals pushed the score up or down. The fine-tuned RoBERTa weights (`model.safetensors`, about 500 MB) are not stored in this repository, so the transformer half is not part of the public demo.
+
+The style model trains from `linguistic_features.csv` in about a second. It removes **9,728 duplicate rows** first (WELFake repeats many articles), so the same article can never be in both the train and the test split. Measured on 12,474 held-out articles:
+
+| Style-only model | Accuracy | Precision (fake) | Recall (fake) | F1 (fake) | ROC AUC |
+|---|---|---|---|---|---|
+| Gradient boosting | 0.802 | 0.796 | 0.753 | 0.774 | 0.879 |
+| Logistic regression | 0.742 | 0.778 | 0.594 | 0.674 | 0.806 |
+
+Style signals alone are clearly weaker than RoBERTa. Their value is in explaining *why* a text reads as sensational.
+
+> **Not a fact-checker.** The model flags writing that *looks like* fake news in WELFake (mostly 2016-era US political news). A well-written false story can score as "real".
+
+### Deploy to Streamlit Community Cloud
+
+1. Sign in at [share.streamlit.io](https://share.streamlit.io) with GitHub.
+2. Create an app from this repository, branch `main`, main file `app.py`.
+3. No secrets are needed.
+
 ---
 
 ## Overview
@@ -24,9 +56,9 @@ The project is inspired by the Stanford CS224N text classification work by Goel,
 | Recall    | 0.9733             | —                     |
 | F1 Score  | 0.9733             | —                     |
 
-> Run `python run_all.py` to populate the hybrid results.
+> Run `python run_all.py` to populate the hybrid results. The baseline was measured on a 750-article test split drawn from a 5,000-article sample. The sample was not de-duplicated, so a few test articles may also appear in training.
 
-Per-class analysis shows the hybrid improves **real-news recall from 0.97 → 0.99**, reducing false positives on legitimate articles.
+The report describes the hybrid improving **real-news recall from 0.97 → 0.99**. The hybrid numbers are not committed yet (`hybrid_results.json` is produced by step 4).
 
 ---
 
@@ -42,9 +74,13 @@ misinformation_project/
 ├── step5_analysis.py             # Comparison, confusion matrices, error analysis
 │
 ├── run_all.py                    # Run full pipeline in order (skips completed steps)
+├── app.py                        # Streamlit demo (style-only model)
+├── misinfo/                      # Shared feature extraction + style model
+├── tests/                        # pytest suite (features, model, app)
 │
 ├── report.tex                    # Full research paper (G3/Oxford journal style)
-├── requirements.txt              # Pinned dependencies
+├── requirements.txt              # Demo app dependencies
+├── requirements-research.txt     # Pinned research pipeline dependencies
 │
 ├── cleaned_data.csv              # Output of step1
 ├── linguistic_features.csv       # Output of step3
@@ -95,7 +131,9 @@ The gate learns when to trust semantic context vs. stylistic signals — per sam
 ## Setup
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-research.txt   # full RoBERTa pipeline
+pip install -r requirements-dev.txt        # demo app + tests
+pytest -q
 ```
 
 **Requirements (pinned):**
