@@ -2,7 +2,7 @@
 
 A fake-news classifier trained on the WELFake dataset, with a demo you can paste an article into.
 
-**Live demo:** https://youssefmoharm.github.io/Detecting-Misinformation-in-News-Articles/
+**Live demo:** https://second-read-youssef-moharm.vercel.app
 
 The demo ("Second Read") runs a TF-IDF + style-feature model entirely in the browser, so nothing you paste is sent
 anywhere. It shows the probability, the words that pushed the score each way, and how eight writing habits
@@ -106,7 +106,7 @@ scripts/
   train_classical.py    train + evaluate the CPU model, export it for the web demo
   train_transformers.py fine-tune RoBERTa baseline and hybrid (GPU)
   deploy_space.py       push models and the demo Space to Hugging Face
-web/               the demo: static HTML/CSS/JS, deployed to GitHub Pages
+web/               the demo: static HTML/CSS/JS, deployed to Vercel on every push to main
 space/             FastAPI app + Dockerfile for the Hugging Face Space (serves web/ plus /api/analyze)
 notebooks/         one-click GPU training notebook
 results/           metrics written by the training scripts
