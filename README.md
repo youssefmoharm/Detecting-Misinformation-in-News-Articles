@@ -106,7 +106,7 @@ scripts/
   train_classical.py    train + evaluate the CPU model, export it for the web demo
   train_transformers.py fine-tune RoBERTa baseline and hybrid (GPU)
   deploy_space.py       push models and the demo Space to Hugging Face
-web/               the demo: static HTML/CSS/JS, deployed to Vercel on every push to main
+web/               the demo: static HTML/CSS/JS, hosted on Vercel (project root: web/)
 space/             FastAPI app + Dockerfile for the Hugging Face Space (serves web/ plus /api/analyze)
 notebooks/         one-click GPU training notebook
 results/           metrics written by the training scripts
