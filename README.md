@@ -1,176 +1,162 @@
-# Hybrid RoBERTa-Linguistic Framework for Misinformation Detection
+# Detecting Misinformation in News Articles
 
-> AIE241 Natural Language Processing — Final Project  
-> Alamein International University, Faculty of Computer Science & Engineering
+A fake-news classifier trained on the WELFake dataset, with a demo you can paste an article into.
 
----
+**Live demo:** https://youssefmoharm.github.io/Detecting-Misinformation-in-News-Articles/
 
-## Overview
+The demo ("Second Read") runs a TF-IDF + style-feature model entirely in the browser, so nothing you paste is sent
+anywhere. It shows the probability, the words that pushed the score each way, and how eight writing habits
+(all-caps words, exclamation marks, loaded vocabulary and so on) contributed. The repo also contains the
+RoBERTa baseline and the RoBERTa + style-feature "gated fusion" hybrid from the original course project, with a
+notebook to train them on a free GPU.
 
-This project tackles fake news detection by combining the semantic power of a fine-tuned **RoBERTa** transformer with eight hand-crafted **linguistic and stylistic features** through a novel **gated fusion architecture**.
-
-Instead of simple concatenation, a learned sigmoid gate controls — per sample and per dimension — how much the model relies on semantic understanding versus explicit stylistic signals. This allows the model to adapt its fusion strategy based on the article's characteristics.
-
-The project is inspired by the Stanford CS224N text classification work by Goel, Le, and Vasudeva (2024) and evaluated on the **WELFake** benchmark dataset.
-
----
+Started as the final project for AIE241 (Natural Language Processing) at Alamein International University.
 
 ## Results
 
-| Metric    | Baseline (RoBERTa) | Hybrid (Gated Fusion) |
-|-----------|--------------------|-----------------------|
-| Accuracy  | 0.9733             | —                     |
-| Precision | 0.9733             | —                     |
-| Recall    | 0.9733             | —                     |
-| F1 Score  | 0.9733             | —                     |
+All numbers are on the same 7,965 held-out test articles. They come from `results/*.json`, which the training
+scripts write; nothing in this table is typed in by hand.
 
-> Run `python run_all.py` to populate the hybrid results.
+| Model | Accuracy | Macro F1 | Fake recall | Real recall | Where it runs |
+|---|---|---|---|---|---|
+| Style features only (8 numbers, logistic regression) | 0.810 | – | – | – | – |
+| TF-IDF 1-2 grams + style features, logistic regression | **0.959** | **0.955** | 0.941 | 0.969 | browser, ~1 ms |
+| RoBERTa-base baseline | not trained yet | | | | GPU notebook |
+| RoBERTa + style gated fusion | not trained yet | | | | GPU notebook |
 
-Per-class analysis shows the hybrid improves **real-news recall from 0.97 → 0.99**, reducing false positives on legitimate articles.
+Confusion matrix for the TF-IDF model (rows = truth, columns = prediction):
 
----
-
-## Project Structure
-
-```
-misinformation_project/
-│
-├── step1_data_cleaning.py        # Load, clean, and explore WELFake dataset
-├── step2_roberta_baseline.py     # Fine-tune RoBERTa-base baseline
-├── step3_feature_engineering.py  # Extract 8 linguistic features (100+ word lexicon)
-├── step4_hybrid_model.py         # Gated fusion hybrid model training
-├── step5_analysis.py             # Comparison, confusion matrices, error analysis
-│
-├── run_all.py                    # Run full pipeline in order (skips completed steps)
-│
-├── report.tex                    # Full research paper (G3/Oxford journal style)
-├── requirements.txt              # Pinned dependencies
-│
-├── cleaned_data.csv              # Output of step1
-├── linguistic_features.csv       # Output of step3
-├── baseline_results.json         # Output of step2
-├── hybrid_results.json           # Output of step4
-└── WELFake_Dataset.csv           # Source dataset (not included in zip submission)
-```
-
----
-
-## Architecture
-
-### Baseline
-Standard RoBERTa-base fine-tuning. The `[CLS]` token embedding is passed through a linear classification head.
-
-### Hybrid — Gated Fusion
-```
-Input text ──► RoBERTa ──► [CLS] (768) ──► FC + LN + ReLU + Dropout ──► s (256)
-                                                                              │
-Linguistic features (8) ──────────────► FC + LN + ReLU + Dropout ──► l (256)
-                                                                              │
-                                          Gate: g = σ(W[s;l]) ∈ (0,1)^256   │
-                                                                              ▼
-                                          z = g ⊙ s + (1-g) ⊙ l  (256)
-                                                                              │
-                                          FC (256→64) ──► FC (64→2) ──► ŷ
-```
-
-The gate learns when to trust semantic context vs. stylistic signals — per sample, per dimension.
-
----
-
-## Linguistic Features
-
-| Feature | Description | Correlation with Fake News |
+|  | predicted real | predicted fake |
 |---|---|---|
-| Question Ratio | `?` frequency per character | +0.192 |
-| Sensationalism Score | Ratio of 100+ sensational words | +0.132 |
-| Exclamation Ratio | `!` frequency per character | +0.109 |
-| Type-Token Ratio | Lexical diversity | +0.062 |
-| Capitalisation Ratio | All-caps word proportion | +0.053 |
-| Avg. Sentence Length | Mean words per sentence | +0.044 |
-| Text Length | Log-scaled character count | -0.137 |
-| Avg. Word Length | Mean characters per word | -0.190 |
+| real | 5,027 | 161 |
+| fake | 165 | 2,612 |
 
----
+The transformer rows are empty because those models need a GPU. Open
+[`notebooks/train_on_gpu.ipynb`](notebooks/train_on_gpu.ipynb) on
+[Kaggle](https://kaggle.com/kernels/welcome?src=https://github.com/youssefmoharm/Detecting-Misinformation-in-News-Articles/blob/main/notebooks/train_on_gpu.ipynb)
+or [Colab](https://colab.research.google.com/github/youssefmoharm/Detecting-Misinformation-in-News-Articles/blob/main/notebooks/train_on_gpu.ipynb),
+choose a T4 GPU and run all cells (about 1.5 to 2 hours). It writes `results/baseline.json` and
+`results/hybrid.json`, and can publish the models and a Hugging Face Space.
 
-## Setup
+### About the numbers in the course report
+
+`docs/report.tex` quotes 0.9733 for the RoBERTa baseline. That run used a random 5,000-article sample with no
+de-duplication, its weights and test split were not saved, and the hybrid run never finished. Those figures
+can't be reproduced, so they are not in the table above. The pipeline in this repo replaces it.
+
+## What the data cleaning does and why
+
+WELFake merges four older datasets (Kaggle, McIntire, Reuters, BuzzFeed Political). Taken as-is, it lets a
+model score well for the wrong reasons:
+
+- **Wire datelines.** Almost every real Reuters article starts with `WASHINGTON (Reuters) -`. A model that
+  only learns "contains Reuters" gets most of the way there. Datelines and outlet suffixes in titles
+  (`- The New York Times`, `- Breitbart`) are stripped.
+- **Scraping leftovers.** Lines like `Featured image via Getty Images` appear in only some sources. They are
+  removed.
+- **Duplicates.** Thousands of articles appear more than once, sometimes with both labels. Exact duplicates
+  are dropped and conflicting ones removed *before* splitting, so no test article was seen in training.
+- **Empty bodies.** Articles with fewer than 20 words are dropped.
+
+This takes the dataset from 72,134 rows to 53,097, split 70/15/15 with a fixed seed. One more thing worth
+knowing: the Kaggle page says `0 = fake`, but the data itself uses **1 = fake** (check any row with an all-caps
+headline). The code follows the data.
+
+Even after cleaning, the model still picks up on outlet habits. For example, "said on Tuesday" is a strong real
+signal because wire copy is written that way. That is useful for this dataset and also the main reason not to
+trust it on writing from other places and years.
+
+## How the models work
+
+**TF-IDF + style (the demo model).** Every one- and two-word phrase is weighted by TF-IDF (30,000 phrases,
+sublinear term frequency). The eight style features are standardised and appended. A logistic regression
+(C = 16, picked on the validation set) is trained on the result. Because the model is linear, each phrase's
+contribution to the score is just `tfidf × weight`, which is what the demo shows. The weights are exported to
+`web/model/model.json` (900 KB, 320 KB gzipped) and `web/js/model.js` reproduces the scoring in JavaScript.
+A test runs both implementations on the same inputs and checks they agree to 1e-9.
+
+**RoBERTa baseline.** `roberta-base` with a linear head on the `<s>` token, fine-tuned end to end.
+
+**Gated fusion hybrid.** The RoBERTa `<s>` vector and the eight style features are each projected to 256
+dimensions, then mixed by a learned gate:
+
+```
+s = proj_text(h_cls)          l = proj_style(features)
+g = sigmoid(W [s; l])         z = g * s + (1 - g) * l       ->  MLP  ->  real / fake
+```
+
+The gate is per article and per dimension, so the model can lean on style for some articles and on wording for
+others. The Space reports the average gate value and uses gradient × input to attribute the score to words.
+
+**The eight style features** (`src/misinfo/features.py`): share of loaded words from a 116-word list,
+exclamation marks per character, question marks per character, share of all-caps words, average word length,
+type-token ratio, average sentence length, and log character count.
+
+## Repository layout
+
+```
+src/misinfo/
+  data.py          load, clean, de-duplicate and split WELFake
+  features.py      the eight style features
+  classical.py     TF-IDF + style model, explanations, JSON export
+  hybrid.py        RoBERTa baseline, gated fusion model, Predictor for inference
+  metrics.py       accuracy / macro F1 / per-class scores / confusion matrix
+scripts/
+  download_data.py      fetch WELFake (Kaggle, with a checksummed mirror as fallback)
+  train_classical.py    train + evaluate the CPU model, export it for the web demo
+  train_transformers.py fine-tune RoBERTa baseline and hybrid (GPU)
+  deploy_space.py       push models and the demo Space to Hugging Face
+web/               the demo: static HTML/CSS/JS, deployed to GitHub Pages
+space/             FastAPI app + Dockerfile for the Hugging Face Space (serves web/ plus /api/analyze)
+notebooks/         one-click GPU training notebook
+results/           metrics written by the training scripts
+tests/             pytest suite, including the Python/JavaScript parity test
+legacy/            the original five step scripts from the course submission, kept for reference
+docs/report.tex    the course report
+```
+
+## Running it locally
 
 ```bash
+python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+
+python scripts/download_data.py        # ~245 MB CSV into data/
+python scripts/train_classical.py      # 5-8 min on a laptop; writes results/ and web/model/
+
+python -m http.server -d web 8000      # open http://localhost:8000
 ```
 
-**Requirements (pinned):**
-```
-torch==2.12.0
-transformers==5.8.1
-datasets==4.8.5
-scikit-learn==1.8.0
-pandas==3.0.2
-numpy==2.4.4
-matplotlib==3.10.8
-seaborn==0.13.2
-```
+Tests:
 
----
-
-## Usage
-
-### Run the full pipeline
 ```bash
-python run_all.py
+pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-dev.txt
+pytest -q
 ```
 
-This runs all 5 steps in order and skips any step whose output files already exist.
+The transformer tests use a tiny randomly initialised RoBERTa, so they run on CPU in a few seconds with no
+downloads. The parity test needs Node.js on the path and is skipped otherwise.
 
-### Run individual steps
+To serve the transformer model yourself after training:
+
 ```bash
-python step1_data_cleaning.py       # Clean and explore data
-python step2_roberta_baseline.py    # Train RoBERTa baseline
-python step3_feature_engineering.py # Extract linguistic features
-python step4_hybrid_model.py        # Train gated fusion model
-python step5_analysis.py            # Compare models and analyze errors
+pip install -r space/requirements.txt
+cp -r src web space/ && MODEL_REPO=models/hybrid uvicorn app:app --app-dir space --port 7860
 ```
 
----
+## Limitations
 
-## Dataset
-
-**WELFake** — 72,134 news articles (real/fake) aggregated from four sources:
-Kaggle, McIntire, Reuters, and BuzzFeed Political.
-
-- Real: 35,028 articles (48.6%)
-- Fake: 37,106 articles (51.4%)
-
-Download from [Kaggle](https://www.kaggle.com/datasets/saurabhshahane/fake-news-classification) and place `WELFake_Dataset.csv` in the project root.
-
-> The dataset is **not included** in the code submission (per assignment rules).
-
----
+- It classifies writing style, not truth. A carefully written false story will pass.
+- The training data is 2016-2017 US political news. Expect worse results on other topics, other countries and
+  recent articles.
+- "Fake" here means "came from a site the dataset authors labelled unreliable". Some of those sites publish
+  true stories, and some reliable outlets publish errors.
+- The RoBERTa models only read the first 256 tokens (roughly the first 190 words).
 
 ## Team
 
-| Name | Email | Role |
-|---|---|---|
-| Youssef Moharm | youssef.moharm.2024@aiu.edu.eg | Data cleaning, feature engineering |
-| Youssef Ghait | youssef.othman.2024@aiu.edu.eg | Baseline & hybrid model, training |
-| Kerolos Nader | kerolos.tadres.2024@aiu.edu.eg | Analysis, error analysis, ablation |
+Youssef Moharm (data cleaning, feature engineering), Youssef Ghait (baseline and hybrid models, training),
+Kerolos Nader (analysis and error analysis). AIE241, Alamein International University.
 
----
-
-## Citation
-
-If you use this work, please cite:
-
-```bibtex
-@misc{moharm2025hybrid,
-  title   = {A Hybrid RoBERTa-Linguistic Framework for Robust Misinformation Detection},
-  author  = {Moharm, Youssef and Ghait, Youssef and Nader, Kerolos},
-  year    = {2025},
-  note    = {AIE241 NLP Final Project, Alamein International University}
-}
-```
-
----
-
-## License
-
-This project is submitted for academic purposes as part of AIE241 at Alamein International University.
+Dataset: P. K. Verma et al., "WELFake: Word Embedding Over Linguistic Features for Fake News Detection",
+IEEE Transactions on Computational Social Systems, 2021.

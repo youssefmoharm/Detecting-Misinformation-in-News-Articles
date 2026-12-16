@@ -1,0 +1,6 @@
+# RoBERTa baseline + hybrid training (GPU). Kaggle and Colab already ship torch.
+-r requirements.txt
+torch>=2.4
+transformers>=4.44
+huggingface_hub>=0.24
+kagglehub>=0.3

@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+data/*
+!data/.gitkeep
+models/
+results/*_test_probs.npy
+*.ipynb_checkpoints
+.DS_Store
+space/src
+space/web
