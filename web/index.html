@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Second Read: a misinformation detector that shows its working</title>
+  <meta name="description" content="Paste a news article and get a real-or-fake estimate, with the words and writing habits that drove it. Trained on 37,000 articles from the WELFake dataset.">
+  <meta name="theme-color" content="#f1ece1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23141414'/%3E%3Ctext x='16' y='23' font-family='Georgia' font-size='19' font-weight='700' fill='%23f1ece1' text-anchor='middle'%3E2%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..900,0..100&family=IBM+Plex+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js"></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#article-body">Skip to the article box</a>
+
+  <header class="masthead">
+    <div class="strip mono">
+      <span id="today">&nbsp;</span>
+      <span class="strip-mid">WELFake edition &middot; <span id="strip-test">held-out test set</span></span>
+      <a href="https://github.com/youssefmoharm/Detecting-Misinformation-in-News-Articles">Source on GitHub &rarr;</a>
+    </div>
+    <h1 class="title" aria-label="Second Read">
+      <span class="title-word">Second</span>
+      <span class="title-word italic">Read</span>
+    </h1>
+    <p class="dek">A misinformation detector that shows its working. Paste an article, and it tells you which way it leans and which words and writing habits pushed it there.</p>
+    <div class="ticker" aria-hidden="true"><div class="ticker-track" id="ticker"></div></div>
+  </header>
+
+  <main class="desk">
+    <section class="sheet" aria-labelledby="sheet-h">
+      <div class="section-head">
+        <h2 id="sheet-h">The copy</h2>
+        <span class="mono small" id="counts">0 words</span>
+      </div>
+      <form id="form" autocomplete="off">
+        <label class="field">
+          <span class="field-label mono">Headline <em>(optional)</em></span>
+          <input id="headline" type="text" maxlength="300" placeholder="e.g. Senate passes stopgap bill to avert shutdown">
+        </label>
+        <label class="field">
+          <span class="field-label mono">Article body</span>
+          <textarea id="article-body" rows="13" required placeholder="Paste the full text of a news article. A few paragraphs works best; single sentences don't give it much to go on."></textarea>
+        </label>
+        <div class="actions">
+          <button type="submit" class="run" id="run">
+            <span>Run the check</span>
+            <kbd class="mono">Ctrl &#8629;</kbd>
+          </button>
+          <button type="button" class="ghost" id="clear">Clear</button>
+        </div>
+        <div class="samples">
+          <span class="mono small">Or load a held-out article:</span>
+          <div class="sample-row" id="samples"></div>
+        </div>
+      </form>
+      <div class="scan" aria-hidden="true"></div>
+    </section>
+
+    <section class="verdict" aria-labelledby="verdict-h" aria-live="polite">
+      <div class="section-head">
+        <h2 id="verdict-h">The verdict</h2>
+        <span class="mono small" id="engine">model loading&hellip;</span>
+      </div>
+
+      <div class="idle" id="idle">
+        <p class="idle-line">Waiting for copy<span class="caret"></span></p>
+        <p class="small muted">Nothing you paste leaves this page. The model runs in your browser.</p>
+      </div>
+
+      <div class="result" id="result" hidden>
+        <div class="stamp-wrap">
+          <div class="stamp" id="stamp"><span id="stamp-text">Likely fake</span></div>
+          <div class="score">
+            <div class="score-num"><span id="pct">0</span><span class="pct-sign">%</span></div>
+            <div class="mono small" id="score-caption">chance this reads like fake news</div>
+          </div>
+        </div>
+
+        <div class="meter" role="img" id="meter" aria-label="">
+          <div class="meter-scale">
+            <span class="mono">REAL</span>
+            <span class="mono">UNSURE</span>
+            <span class="mono">FAKE</span>
+          </div>
+          <div class="meter-bar">
+            <div class="meter-zone"></div>
+            <div class="needle" id="needle"></div>
+          </div>
+          <div class="ticks" aria-hidden="true"></div>
+        </div>
+
+        <div class="why">
+          <div class="why-col">
+            <h3 class="mono small fake-ink">Pushed toward fake</h3>
+            <ol class="terms" id="toward-fake"></ol>
+          </div>
+          <div class="why-col">
+            <h3 class="mono small real-ink">Pushed toward real</h3>
+            <ol class="terms" id="toward-real"></ol>
+          </div>
+        </div>
+
+        <div class="style-block">
+          <h3 class="mono small">Writing habits</h3>
+          <ul class="style" id="style"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="proof" id="proof" hidden aria-labelledby="proof-h">
+      <div class="section-head">
+        <h2 id="proof-h">Marked-up copy</h2>
+        <span class="legend mono small"><i class="sw fake"></i>leans fake <i class="sw real"></i>leans real</span>
+      </div>
+      <article class="proof-text" id="proof-text"></article>
+    </section>
+  </main>
+
+  <section class="notes" aria-labelledby="notes-h">
+    <h2 id="notes-h" class="notes-title">How it reads an article</h2>
+    <div class="cols">
+      <div class="col">
+        <span class="num">01</span>
+        <h3>Words and word pairs</h3>
+        <p>Every one- and two-word phrase is weighted by how often it shows up in this article and how rare it is overall (TF&#8209;IDF). The model learned a weight for each of 30,000 phrases from 37,000 labelled articles.</p>
+      </div>
+      <div class="col">
+        <span class="num">02</span>
+        <h3>Eight writing habits</h3>
+        <p>Loaded words, exclamation and question marks, all-caps words, word and sentence length, vocabulary variety and article length. On their own these get about <strong id="style-acc">80%</strong> right.</p>
+      </div>
+      <div class="col">
+        <span class="num">03</span>
+        <h3>One linear model</h3>
+        <p>Both go into a logistic regression, so each word's push can be read off directly. That's what the bars above are: no post-hoc guessing.</p>
+      </div>
+    </div>
+    <div class="limits">
+      <h3>What it can't do</h3>
+      <p>It doesn't check facts. It recognises the <em>style</em> of the sources in its training data: 2016&ndash;2017 US political news from Reuters, the New York Times, Breitbart and a set of known fake-news sites. A carefully written false story will pass, and a sloppy true one may not. Use it as a second read, not a judge.</p>
+      <p class="mono small" id="model-card">&nbsp;</p>
+    </div>
+  </section>
+
+  <footer class="foot mono small">
+    <span>Second Read &middot; Youssef Moharm, Youssef Ghait, Kerolos Nader &middot; AIE241, Alamein International University</span>
+    <a href="https://github.com/youssefmoharm/Detecting-Misinformation-in-News-Articles">Code, data pipeline and training notebook</a>
+  </footer>
+</body>
+</html>

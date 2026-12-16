@@ -1,0 +1,75 @@
+{
+  "model": "tfidf(1-2gram) + 8 style features -> logistic regression",
+  "C": 16.0,
+  "vocab_size": 30000,
+  "dataset": {
+    "source": "WELFake",
+    "after_cleaning": 53097,
+    "train": 37167,
+    "val": 7965,
+    "test": 7965
+  },
+  "test": {
+    "accuracy": 0.9591,
+    "precision_macro": 0.9551,
+    "recall_macro": 0.9548,
+    "f1_macro": 0.9549,
+    "per_class": {
+      "real": {
+        "precision": 0.9682,
+        "recall": 0.969,
+        "f1": 0.9686,
+        "support": 5188
+      },
+      "fake": {
+        "precision": 0.9419,
+        "recall": 0.9406,
+        "f1": 0.9413,
+        "support": 2777
+      }
+    },
+    "confusion_matrix": [
+      [
+        5027,
+        161
+      ],
+      [
+        165,
+        2612
+      ]
+    ],
+    "n": 7965
+  },
+  "style_features_only_test": {
+    "accuracy": 0.8095,
+    "precision_macro": 0.8127,
+    "recall_macro": 0.7568,
+    "f1_macro": 0.7726,
+    "per_class": {
+      "real": {
+        "precision": 0.8065,
+        "recall": 0.931,
+        "f1": 0.8643,
+        "support": 5188
+      },
+      "fake": {
+        "precision": 0.8188,
+        "recall": 0.5826,
+        "f1": 0.6808,
+        "support": 2777
+      }
+    },
+    "confusion_matrix": [
+      [
+        4830,
+        358
+      ],
+      [
+        1159,
+        1618
+      ]
+    ],
+    "n": 7965
+  },
+  "train_seconds": 147.1
+}
