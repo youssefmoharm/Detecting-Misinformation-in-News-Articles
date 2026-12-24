@@ -174,3 +174,9 @@ Kerolos Nader (analysis and error analysis). AIE241, Alamein International Unive
 
 Dataset: P. K. Verma et al., "WELFake: Word Embedding Over Linguistic Features for Fake News Detection",
 IEEE Transactions on Computational Social Systems, 2021.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE), copyright Youssef Moharm, Youssef Ghait and Kerolos Nader. It does
+not cover third-party material: the WELFake dataset and the news articles quoted from it in
+`web/model/examples.json` stay under their own terms.
