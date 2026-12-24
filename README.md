@@ -21,8 +21,6 @@ scripts write; nothing in this table is typed in by hand.
 |---|---|---|---|---|---|
 | Style features only (8 numbers, logistic regression) | 0.810 | – | – | – | – |
 | TF-IDF 1-2 grams + style features, logistic regression | **0.959** | **0.955** | 0.941 | 0.969 | browser, ~1 ms |
-| RoBERTa-base baseline | not trained yet | | | | GPU notebook |
-| RoBERTa + style gated fusion | not trained yet | | | | GPU notebook |
 
 Confusion matrix for the TF-IDF model (rows = truth, columns = prediction):
 
@@ -31,12 +29,16 @@ Confusion matrix for the TF-IDF model (rows = truth, columns = prediction):
 | real | 5,027 | 161 |
 | fake | 165 | 2,612 |
 
-The transformer rows are empty because those models need a GPU. Open
+### Transformer models
+
+The RoBERTa baseline and the gated-fusion hybrid are implemented and tested (`src/misinfo/hybrid.py`,
+`scripts/train_transformers.py`), but fine-tuning them needs a GPU, so their scores are not in the table yet.
+They will be added from `results/baseline.json` and `results/hybrid.json` once a GPU run is done. To run it, open
 [`notebooks/train_on_gpu.ipynb`](notebooks/train_on_gpu.ipynb) on
 [Kaggle](https://kaggle.com/kernels/welcome?src=https://github.com/youssefmoharm/Detecting-Misinformation-in-News-Articles/blob/main/notebooks/train_on_gpu.ipynb)
 or [Colab](https://colab.research.google.com/github/youssefmoharm/Detecting-Misinformation-in-News-Articles/blob/main/notebooks/train_on_gpu.ipynb),
-choose a T4 GPU and run all cells (about 1.5 to 2 hours). It writes `results/baseline.json` and
-`results/hybrid.json`, and can publish the models and a Hugging Face Space.
+choose a T4 GPU and run all cells (about 1.5 to 2 hours). It trains both models on the same split as the table
+above and can publish them, with a Hugging Face Space, at the end.
 
 ### About the numbers in the course report
 
