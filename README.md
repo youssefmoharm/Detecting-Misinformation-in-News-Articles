@@ -20,31 +20,43 @@ scripts write; nothing in this table is typed in by hand.
 | Model | Accuracy | Macro F1 | Fake recall | Real recall | Where it runs |
 |---|---|---|---|---|---|
 | Style features only (8 numbers, logistic regression) | 0.810 | – | – | – | – |
-| TF-IDF 1-2 grams + style features, logistic regression | **0.959** | **0.955** | 0.941 | 0.969 | browser, ~1 ms |
+| TF-IDF 1-2 grams + style features, logistic regression | 0.959 | 0.955 | 0.941 | 0.969 | browser, ~1 ms |
+| RoBERTa-base, fine-tuned 2 epochs | **0.9986** | **0.9985** | 0.9964 | 0.9998 | GPU / CPU server |
+| RoBERTa + style features, gated fusion | **0.9986** | **0.9985** | 0.9968 | 0.9996 | GPU / CPU server |
 
-Confusion matrix for the TF-IDF model (rows = truth, columns = prediction):
+Confusion matrices (rows = truth, columns = prediction):
 
-|  | predicted real | predicted fake |
-|---|---|---|
-| real | 5,027 | 161 |
-| fake | 165 | 2,612 |
+| | TF-IDF: real | TF-IDF: fake | RoBERTa: real | RoBERTa: fake | Hybrid: real | Hybrid: fake |
+|---|---|---|---|---|---|---|
+| real | 5,027 | 161 | 5,187 | 1 | 5,186 | 2 |
+| fake | 165 | 2,612 | 10 | 2,767 | 9 | 2,768 |
 
-### Transformer models
+### Reading these results
 
-The RoBERTa baseline and the gated-fusion hybrid are implemented and tested (`src/misinfo/hybrid.py`,
-`scripts/train_transformers.py`), but fine-tuning them needs a GPU, so their scores are not in the table yet.
-They will be added from `results/baseline.json` and `results/hybrid.json` once a GPU run is done. To run it, open
-[`notebooks/train_on_gpu.ipynb`](notebooks/train_on_gpu.ipynb) on
-[Kaggle](https://kaggle.com/kernels/welcome?src=https://github.com/youssefmoharm/Detecting-Misinformation-in-News-Articles/blob/main/notebooks/train_on_gpu.ipynb)
-or [Colab](https://colab.research.google.com/github/youssefmoharm/Detecting-Misinformation-in-News-Articles/blob/main/notebooks/train_on_gpu.ipynb),
-choose a T4 GPU and run all cells (about 1.5 to 2 hours). It trains both models on the same split as the table
-above and can publish them, with a Hugging Face Space, at the end.
+- **The hybrid adds nothing measurable on this data.** Both transformers make 11 mistakes out of 7,965 and
+  disagree on only 8 articles. The gate sends about 62% of the weight to the RoBERTa side on average, so
+  the model does use the style features, but RoBERTa alone already gets almost everything right. The
+  course report's hypothesis was that style features would help; on cleaned WELFake they don't.
+- **99.9% does not mean fake news is solved.** Even after the dateline and duplicate cleaning above, the
+  real and fake halves of WELFake come from different outlets with very different house styles, and a
+  transformer picks that up almost perfectly. Expect much lower accuracy on articles from other sources
+  or years. That is also why the in-browser demo, which is weaker but fully explainable, is the public one.
+- Both transformers were trained for 2 epochs at 256 tokens on a free Colab T4 (about 19 minutes each),
+  using [`notebooks/train_on_gpu.ipynb`](notebooks/train_on_gpu.ipynb). The saved notebook still has the
+  training log in its outputs. Metrics are in `results/baseline.json` and `results/hybrid.json`.
+
+To reproduce, open the notebook on
+[Colab](https://colab.research.google.com/github/youssefmoharm/Detecting-Misinformation-in-News-Articles/blob/main/notebooks/train_on_gpu.ipynb)
+or [Kaggle](https://kaggle.com/kernels/welcome?src=https://github.com/youssefmoharm/Detecting-Misinformation-in-News-Articles/blob/main/notebooks/train_on_gpu.ipynb),
+pick a T4 GPU and run all cells. With `HF_TOKEN` and `HF_USER` set as notebook secrets it also publishes both
+models and a Hugging Face Space that serves the hybrid behind the same front end.
 
 ### About the numbers in the course report
 
 `docs/report.tex` quotes 0.9733 for the RoBERTa baseline. That run used a random 5,000-article sample with no
 de-duplication, its weights and test split were not saved, and the hybrid run never finished. Those figures
-can't be reproduced, so they are not in the table above. The pipeline in this repo replaces it.
+can't be reproduced. The table above replaces them: trained on the full cleaned training split, RoBERTa
+reaches 0.9986, and the hybrid matches it rather than beating it.
 
 ## What the data cleaning does and why
 
